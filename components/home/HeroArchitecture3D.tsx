@@ -36,7 +36,7 @@ export default function HeroArchitecture3D({
         powerPreference: "high-performance",
       });
     } catch {
-      setWebglUnsupported(true);
+      queueMicrotask(() => setWebglUnsupported(true));
       return;
     }
 

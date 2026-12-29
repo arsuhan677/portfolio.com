@@ -23,7 +23,7 @@ export default async function ServiceGrid() {
                 {service.description}
               </p>
               <ul className="mt-5 space-y-2">
-                {service.benefits.map((benefit:any) => (
+                {service.benefits.map((benefit: string) => (
                   <li key={benefit} className="flex gap-2 text-sm">
                     <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                     <span>{benefit}</span>

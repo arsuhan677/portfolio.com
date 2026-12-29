@@ -9,24 +9,32 @@ function cn(...classes: (string | boolean | undefined | null)[]): string {
 const useAnimationFrame = (callback: (time: number, delta: number) => void) => {
   const requestRef = useRef<number | null>(null);
   const previousTimeRef = useRef<number | null>(null);
-
-  const animate = useCallback(
-    (time: number) => {
-      if (
-        previousTimeRef.current !== null &&
-        previousTimeRef.current !== undefined
-      ) {
-        const delta = time - previousTimeRef.current;
-        callback(time, delta);
-      }
-      previousTimeRef.current = time;
-      requestRef.current = requestAnimationFrame(animate);
-    },
-    [callback],
-  );
+  const callbackRef = useRef(callback);
+  const animateRef = useRef<((time: number) => void) | null>(null);
 
   useEffect(() => {
-    requestRef.current = requestAnimationFrame(animate);
+    callbackRef.current = callback;
+  }, [callback]);
+
+  const animate = useCallback((time: number) => {
+    if (
+      previousTimeRef.current !== null &&
+      previousTimeRef.current !== undefined
+    ) {
+      const delta = time - previousTimeRef.current;
+      callbackRef.current(time, delta);
+    }
+    previousTimeRef.current = time;
+    if (animateRef.current) {
+      requestRef.current = requestAnimationFrame(animateRef.current);
+    }
+  }, []);
+
+  useEffect(() => {
+    animateRef.current = animate;
+    if (animateRef.current) {
+      requestRef.current = requestAnimationFrame(animateRef.current);
+    }
     return () => {
       if (requestRef.current) {
         cancelAnimationFrame(requestRef.current);
@@ -144,7 +152,7 @@ function Marquee({
   );
 }
 
-export default function MarqueeService({ services }: { services: any[] }) {
+export default function MarqueeService({ services }: { services: { slug: string; title: string; icon_name: string }[] }) {
   return (
     <section className="relative overflow-hidden py-2 sm:py-6">
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8">
