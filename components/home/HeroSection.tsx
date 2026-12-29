@@ -193,7 +193,7 @@ export default function HeroSection() {
       {/* ======================================================== */}
       {/* Centered Hero Typography & Actions */}
       {/* ======================================================== */}
-      <div className="relative z-20 max-w-5xl mx-auto px-5 sm:px-8 text-center">
+      <div className="relative z-20 max-w-7xl mx-auto px-5 sm:px-8 text-center">
         {/* Large Bold Sans + Italic Serif Contrast Headline With Clipped Stagger Reveal */}
         <h1
           style={{ fontFamily: "var(--font-inter), sans-serif" }}
@@ -206,7 +206,8 @@ export default function HeroSection() {
               transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
               className="block"
             >
-              Software that
+              {/* We Build Digital. You Grow Beyond. */}
+              We Build Digital
             </motion.span>
           </span>
           <span className="block overflow-hidden mt-1">
@@ -221,9 +222,9 @@ export default function HeroSection() {
               className="block"
             >
               <span className="font-serif italic font-normal tracking-[-0.025em] text-[1.08em] pr-1 sm:pr-1.5">
-                moves the
+                You Grow
               </span>
-              <span>Needle</span>
+              <span>Beyond</span>
             </motion.span>
           </span>
         </h1>
@@ -235,7 +236,7 @@ export default function HeroSection() {
           transition={{ duration: 0.6, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
           className="mt-4 sm:mt-5 text-[13.5px] sm:text-[14px] text-white/90 max-w-[300px] sm:max-w-lg mx-auto leading-[1.55] font-normal"
         >
-          Every project here is designed to deliver impact—not just impressions.
+          We create powerful digital experiences that move your business forward.
         </motion.p>
 
         {/* Action Buttons Group */}

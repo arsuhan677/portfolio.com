@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 const inquirySchema = z.object({
@@ -74,6 +75,8 @@ export async function submitInquiry(input: {
       };
     }
 
+    revalidatePath("/softzeniq");
+    revalidatePath("/softzeniq/inquiries");
     return { success: true };
   } catch {
     return {
@@ -99,7 +102,6 @@ export async function subscribeNewsletter(email: string): Promise<InquiryResult>
       .insert({ email: parsed.data.email });
 
     if (error) {
-      // Unique violation means already subscribed
       if (error.code === "23505") {
         return { success: true };
       }
@@ -116,11 +118,91 @@ export async function subscribeNewsletter(email: string): Promise<InquiryResult>
       };
     }
 
+    revalidatePath("/softzeniq");
+    revalidatePath("/softzeniq/inquiries");
     return { success: true };
   } catch {
     return {
       success: false,
       error: "Network error while subscribing.",
+    };
+  }
+}
+
+export async function updateInquiryStatus(
+  id: string,
+  status: "new" | "contacted" | "archived"
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("inquiries")
+      .update({ status })
+      .eq("id", id);
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath("/softzeniq");
+    revalidatePath("/softzeniq/inquiries");
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Failed to update status.",
+    };
+  }
+}
+
+export async function deleteInquiry(
+  id: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.from("inquiries").delete().eq("id", id);
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath("/softzeniq");
+    revalidatePath("/softzeniq/inquiries");
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Failed to delete inquiry.",
+    };
+  }
+}
+
+export async function deleteSubscriber(
+  id: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("newsletter_subscribers")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath("/softzeniq");
+    revalidatePath("/softzeniq/inquiries");
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to remove subscriber.",
     };
   }
 }

@@ -177,11 +177,10 @@ export function Navbar({ customLogoUrl }: { customLogoUrl?: string | null }) {
     >
       {/* Floating Centered Dark Glass Pill */}
       <div
-        className={`pointer-events-auto mx-auto w-full max-w-[440px] md:max-w-[700px] lg:max-w-[740px] rounded-full border border-white/[0.14] backdrop-blur-xl transition-all duration-300 ${
-          scrolled
-            ? "bg-[#111538]/92 shadow-[0_18px_42px_-10px_rgba(4,6,28,0.68),inset_0_1px_0_rgba(255,255,255,0.16)]"
-            : "bg-[#161a40]/78 shadow-[0_14px_34px_-10px_rgba(5,7,28,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]"
-        }`}
+        className={`pointer-events-auto mx-auto w-full max-w-[440px] md:max-w-[700px] lg:max-w-[900px] rounded-full border border-white/[0.14] backdrop-blur-xl transition-all duration-300 ${scrolled
+          ? "bg-[#111538]/92 shadow-[0_18px_42px_-10px_rgba(4,6,28,0.68),inset_0_1px_0_rgba(255,255,255,0.16)]"
+          : "bg-[#161a40]/78 shadow-[0_14px_34px_-10px_rgba(5,7,28,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]"
+          }`}
       >
         <div className="h-[58px] sm:h-[60px] px-2.5 sm:pl-3 sm:pr-1.5 flex items-center justify-between gap-4">
           {/* Left: Glowing Pastel Orb + Brand Wordmark */}
@@ -225,17 +224,15 @@ export function Navbar({ customLogoUrl }: { customLogoUrl?: string | null }) {
                     <Link
                       href={item.to}
                       onClick={closeAllMenus}
-                      className={`inline-flex items-center gap-1 text-[13.5px] transition-colors duration-150 ${
-                        isOpenOrActive
-                          ? "font-medium text-white"
-                          : "font-normal text-white/88 hover:text-white"
-                      }`}
+                      className={`inline-flex items-center gap-1 text-[13.5px] transition-colors duration-150 ${isOpenOrActive
+                        ? "font-medium text-white"
+                        : "font-normal text-white/88 hover:text-white"
+                        }`}
                     >
                       <span>{item.label}</span>
                       <ChevronDown
-                        className={`size-3.5 text-white/70 transition-transform duration-200 ${
-                          servicesDropdownOpen ? "rotate-180 text-white" : ""
-                        }`}
+                        className={`size-3.5 text-white/70 transition-transform duration-200 ${servicesDropdownOpen ? "rotate-180 text-white" : ""
+                          }`}
                       />
                     </Link>
 
@@ -269,11 +266,10 @@ export function Navbar({ customLogoUrl }: { customLogoUrl?: string | null }) {
                                         onClick={() =>
                                           setServicesDropdownOpen(false)
                                         }
-                                        className={`group flex items-start gap-3 p-2 -mx-2 rounded-xl transition-colors duration-150 ${
-                                          isCurrent
-                                            ? "bg-white/[0.10]"
-                                            : "hover:bg-white/[0.06]"
-                                        }`}
+                                        className={`group flex items-start gap-3 p-2 -mx-2 rounded-xl transition-colors duration-150 ${isCurrent
+                                          ? "bg-white/[0.10]"
+                                          : "hover:bg-white/[0.06]"
+                                          }`}
                                       >
                                         <div className="size-8 rounded-lg border border-white/[0.12] bg-white/[0.06] flex items-center justify-center text-[#b7acff] shrink-0 group-hover:border-[#8e85ff]/60 group-hover:bg-[#6a63f6]/25 group-hover:text-white transition-colors">
                                           <Icon
@@ -313,11 +309,10 @@ export function Navbar({ customLogoUrl }: { customLogoUrl?: string | null }) {
                   key={item.to}
                   href={item.to}
                   onClick={closeAllMenus}
-                  className={`text-[13.5px] transition-colors duration-150 ${
-                    active
-                      ? "font-medium text-white"
-                      : "font-normal text-white/88 hover:text-white"
-                  }`}
+                  className={`text-[13.5px] transition-colors duration-150 ${active
+                    ? "font-medium text-white"
+                    : "font-normal text-white/88 hover:text-white"
+                    }`}
                 >
                   {item.label}
                 </Link>
@@ -352,9 +347,8 @@ export function Navbar({ customLogoUrl }: { customLogoUrl?: string | null }) {
               className="size-10 rounded-full flex items-center justify-center text-white/95 hover:text-white hover:bg-white/10 transition-colors focus:outline-none"
             >
               <Plus
-                className={`size-6 transition-transform duration-200 ${
-                  mobileOpen ? "rotate-45" : "rotate-0"
-                }`}
+                className={`size-6 transition-transform duration-200 ${mobileOpen ? "rotate-45" : "rotate-0"
+                  }`}
                 strokeWidth={1.75}
               />
             </button>
@@ -378,17 +372,15 @@ export function Navbar({ customLogoUrl }: { customLogoUrl?: string | null }) {
                 <button
                   type="button"
                   onClick={() => setMobileServicesOpen((prev) => !prev)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 text-sm rounded-xl transition-colors ${
-                    isServicesActive
-                      ? "text-white font-semibold bg-white/[0.10]"
-                      : "text-white/85 font-medium hover:bg-white/[0.06]"
-                  }`}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 text-sm rounded-xl transition-colors ${isServicesActive
+                    ? "text-white font-semibold bg-white/[0.10]"
+                    : "text-white/85 font-medium hover:bg-white/[0.06]"
+                    }`}
                 >
                   <span>Services</span>
                   <ChevronDown
-                    className={`size-4 text-white/70 transition-transform duration-200 ${
-                      mobileServicesOpen ? "rotate-180 text-white" : ""
-                    }`}
+                    className={`size-4 text-white/70 transition-transform duration-200 ${mobileServicesOpen ? "rotate-180 text-white" : ""
+                      }`}
                   />
                 </button>
 
@@ -440,11 +432,10 @@ export function Navbar({ customLogoUrl }: { customLogoUrl?: string | null }) {
               <Link
                 href="/about"
                 onClick={() => setMobileOpen(false)}
-                className={`px-3.5 py-2.5 text-sm rounded-xl transition-colors ${
-                  pathname === "/about"
-                    ? "text-white font-semibold bg-white/[0.10]"
-                    : "text-white/85 font-medium hover:bg-white/[0.06]"
-                }`}
+                className={`px-3.5 py-2.5 text-sm rounded-xl transition-colors ${pathname === "/about"
+                  ? "text-white font-semibold bg-white/[0.10]"
+                  : "text-white/85 font-medium hover:bg-white/[0.06]"
+                  }`}
               >
                 About
               </Link>
@@ -452,11 +443,10 @@ export function Navbar({ customLogoUrl }: { customLogoUrl?: string | null }) {
               <Link
                 href="/portfolio"
                 onClick={() => setMobileOpen(false)}
-                className={`px-3.5 py-2.5 text-sm rounded-xl transition-colors ${
-                  pathname === "/portfolio" || pathname === "/work"
-                    ? "text-white font-semibold bg-white/[0.10]"
-                    : "text-white/85 font-medium hover:bg-white/[0.06]"
-                }`}
+                className={`px-3.5 py-2.5 text-sm rounded-xl transition-colors ${pathname === "/portfolio" || pathname === "/work"
+                  ? "text-white font-semibold bg-white/[0.10]"
+                  : "text-white/85 font-medium hover:bg-white/[0.06]"
+                  }`}
               >
                 Work
               </Link>
@@ -464,11 +454,10 @@ export function Navbar({ customLogoUrl }: { customLogoUrl?: string | null }) {
               <Link
                 href="/contact"
                 onClick={() => setMobileOpen(false)}
-                className={`px-3.5 py-2.5 text-sm rounded-xl transition-colors ${
-                  pathname === "/contact"
-                    ? "text-white font-semibold bg-white/[0.10]"
-                    : "text-white/85 font-medium hover:bg-white/[0.06]"
-                }`}
+                className={`px-3.5 py-2.5 text-sm rounded-xl transition-colors ${pathname === "/contact"
+                  ? "text-white font-semibold bg-white/[0.10]"
+                  : "text-white/85 font-medium hover:bg-white/[0.06]"
+                  }`}
               >
                 Contact
               </Link>

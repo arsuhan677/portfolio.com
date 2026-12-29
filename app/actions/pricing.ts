@@ -1,79 +1,159 @@
 "use server";
 
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 
-export async function addPricingPlan(formData: FormData) {
-  const name = formData.get("name") as string;
-  const price = formData.get("price") as string;
-  const period = formData.get("period") as string;
-  const desc = formData.get("desc") as string;
-  const featuresString = formData.get("features") as string;
-  const cta = formData.get("cta") as string;
-  const highlight = formData.get("highlight") === "on";
+type ActionResult = { success: boolean; error?: string };
 
-  const features = featuresString.split(",").map((f) => f.trim()).filter(Boolean);
-
-  const { error } = await supabase.from("pricing_plans").insert({
-    name,
-    price,
-    period,
-    desc,
-    features,
-    cta,
-    highlight,
-  });
-
-  if (error) {
-    console.error("Error adding pricing plan:", error);
-    return { success: false, error: error.message };
+function parseFeatures(raw: string): string[] {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return [];
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (Array.isArray(parsed)) {
+      return parsed.map((f) => String(f).trim()).filter(Boolean);
+    }
+  } catch {
+    // Fallback to comma-separated features
   }
-
-  revalidatePath("/");
-  revalidatePath("/softzeniq/pricing");
-  return { success: true };
+  return trimmed
+    .split(",")
+    .map((f) => f.trim())
+    .filter(Boolean);
 }
 
-export async function deletePricingPlan(id: string) {
-  const { error } = await supabase.from("pricing_plans").delete().eq("id", id);
-  
-  if (error) {
-    console.error("Error deleting pricing plan:", error);
-    return { success: false, error: error.message };
-  }
+export async function addPricingPlan(
+  formData: FormData
+): Promise<ActionResult> {
+  try {
+    const supabase = await createClient();
+    const name = ((formData.get("name") as string) || "").trim();
+    const price = ((formData.get("price") as string) || "").trim();
+    const period = ((formData.get("period") as string) || "").trim();
+    const desc = ((formData.get("desc") as string) || "").trim();
+    const featuresString = (formData.get("features") as string) || "";
+    const cta = ((formData.get("cta") as string) || "").trim();
+    const highlight = formData.get("highlight") === "on";
 
-  revalidatePath("/");
-  revalidatePath("/softzeniq/pricing");
-  return { success: true };
+    if (!name || !price || !desc || !cta) {
+      return {
+        success: false,
+        error: "Plan name, price, description, and CTA button text are required.",
+      };
+    }
+
+    const features = parseFeatures(featuresString);
+
+    const { error } = await supabase.from("pricing_plans").insert({
+      name,
+      price,
+      period,
+      desc,
+      features,
+      cta,
+      highlight,
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath("/");
+    revalidatePath("/services");
+    revalidatePath("/softzeniq");
+    revalidatePath("/softzeniq/pricing");
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to add pricing plan.",
+    };
+  }
 }
 
-export async function updatePricingPlan(id: string, formData: FormData) {
-  const name = formData.get("name") as string;
-  const price = formData.get("price") as string;
-  const period = formData.get("period") as string;
-  const desc = formData.get("desc") as string;
-  const featuresString = formData.get("features") as string;
-  const cta = formData.get("cta") as string;
-  const highlight = formData.get("highlight") === "on";
+export async function deletePricingPlan(id: string): Promise<ActionResult> {
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("pricing_plans")
+      .delete()
+      .eq("id", id);
 
-  const features = featuresString.split(",").map((f) => f.trim()).filter(Boolean);
+    if (error) {
+      return { success: false, error: error.message };
+    }
 
-  const { error } = await supabase.from("pricing_plans").update({
-    name,
-    price,
-    period,
-    desc,
-    features,
-    cta,
-    highlight,
-  }).eq("id", id);
-
-  if (error) {
-    console.error("Error updating pricing plan:", error);
-    return { success: false, error: error.message };
+    revalidatePath("/");
+    revalidatePath("/services");
+    revalidatePath("/softzeniq");
+    revalidatePath("/softzeniq/pricing");
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to delete pricing plan.",
+    };
   }
+}
 
-  revalidatePath("/");
-  revalidatePath("/softzeniq/pricing");
-  return { success: true };
+export async function updatePricingPlan(
+  id: string,
+  formData: FormData
+): Promise<ActionResult> {
+  try {
+    const supabase = await createClient();
+    const name = ((formData.get("name") as string) || "").trim();
+    const price = ((formData.get("price") as string) || "").trim();
+    const period = ((formData.get("period") as string) || "").trim();
+    const desc = ((formData.get("desc") as string) || "").trim();
+    const featuresString = (formData.get("features") as string) || "";
+    const cta = ((formData.get("cta") as string) || "").trim();
+    const highlight = formData.get("highlight") === "on";
+
+    if (!name || !price || !desc || !cta) {
+      return {
+        success: false,
+        error: "Plan name, price, description, and CTA button text are required.",
+      };
+    }
+
+    const features = parseFeatures(featuresString);
+
+    const { error } = await supabase
+      .from("pricing_plans")
+      .update({
+        name,
+        price,
+        period,
+        desc,
+        features,
+        cta,
+        highlight,
+      })
+      .eq("id", id);
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath("/");
+    revalidatePath("/services");
+    revalidatePath("/softzeniq");
+    revalidatePath("/softzeniq/pricing");
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to update pricing plan.",
+    };
+  }
 }

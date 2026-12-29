@@ -1,10 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { deleteService } from "@/app/actions/services";
-import ServiceForm from "./ServiceForm";
+import {
+  DashboardModal,
+  DashboardPageHeader,
+  DashboardSearchBar,
+  DeleteActionButton,
+} from "@/components/dashboard/DashboardUI";
 import { DynamicIcon } from "@/components/shared/DynamicIcon";
+import { Briefcase, Edit2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import ServiceForm from "./ServiceForm";
 
 export type Service = {
   id: string;
@@ -18,9 +24,17 @@ export type Service = {
   display_order: number;
 };
 
-export default function ServicesDashboard({ services }: { services: Service[] }) {
+export default function ServicesDashboard({
+  services,
+  loadError,
+}: {
+  services: Service[];
+  loadError?: string;
+}) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingService, setEditingService] = useState<Service | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
 
   const handleEdit = (service: Service) => {
     setEditingService(service);
@@ -34,79 +48,160 @@ export default function ServicesDashboard({ services }: { services: Service[] })
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
-    setTimeout(() => setEditingService(null), 300);
+    setTimeout(() => setEditingService(null), 200);
   };
 
-  return (
-    <div className="p-6 max-w-[1440px] mx-auto">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
-        <div>
-          <h1 className="text-3xl font-bold font-display text-foreground">Services Dashboard</h1>
-          <p className="text-muted-foreground mt-1">Manage services for the home and services pages.</p>
-        </div>
-        <button
-          onClick={handleAddNew}
-          className="cursor-pointer bg-primary text-primary-foreground px-6 py-2.5 rounded-full font-medium hover:shadow-glow transition-all active:scale-95"
-        >
-          + Add New Service
-        </button>
-      </div>
+  const filteredServices = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return services.filter((s) => {
+      const matchesStatus = statusFilter === "all" || s.status === statusFilter;
+      const matchesQuery =
+        !q ||
+        s.title.toLowerCase().includes(q) ||
+        s.slug.toLowerCase().includes(q) ||
+        (s.short_description || "").toLowerCase().includes(q);
+      return matchesStatus && matchesQuery;
+    });
+  }, [services, searchQuery, statusFilter]);
 
-      <div className="glass rounded-2xl overflow-hidden shadow-sm">
+  return (
+    <div className="max-w-[1440px] mx-auto">
+      <DashboardPageHeader
+        eyebrow="Offerings"
+        count={services.length}
+        title="Services Dashboard"
+        description="Configure service cards, Lucide icons, benefits, and display ordering across the website."
+        actionLabel="Add New Service"
+        onAction={handleAddNew}
+      />
+
+      {loadError && (
+        <div className="mb-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs sm:text-sm text-rose-700">
+          Database notice: {loadError}
+        </div>
+      )}
+
+      <DashboardSearchBar
+        value={searchQuery}
+        onChange={setSearchQuery}
+        placeholder="Search services by title or slug..."
+        rightSlot={
+          (["all", "published", "draft"] as const).map((status) => (
+            <button
+              key={status}
+              type="button"
+              onClick={() => setStatusFilter(status)}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium capitalize transition-colors cursor-pointer ${
+                statusFilter === status
+                  ? "bg-[#3b46ff] text-white"
+                  : "bg-white border border-[#e3e8f7] text-[#5c6380] hover:text-[#111536]"
+              }`}
+            >
+              {status}
+            </button>
+          ))
+        }
+      />
+
+      <div className="rounded-2xl border border-[#e3e8f7] bg-white shadow-[0_12px_32px_-18px_rgba(20,28,90,0.12)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-muted/50 border-b">
+            <thead className="bg-[#f7f9fe] border-b border-[#e8ecfa]">
               <tr>
-                <th className="p-5 font-semibold text-muted-foreground">Icon</th>
-                <th className="p-5 font-semibold text-muted-foreground">Title</th>
-                <th className="p-5 font-semibold text-muted-foreground hidden md:table-cell">Slug</th>
-                <th className="p-5 font-semibold text-muted-foreground hidden lg:table-cell">Status</th>
-                <th className="p-5 font-semibold text-muted-foreground hidden sm:table-cell">Order</th>
-                <th className="p-5 font-semibold text-right text-muted-foreground">Actions</th>
+                <th className="p-4 sm:p-5 text-xs font-semibold uppercase tracking-wider text-[#646c8a]">
+                  Service
+                </th>
+                <th className="p-4 sm:p-5 text-xs font-semibold uppercase tracking-wider text-[#646c8a] hidden md:table-cell">
+                  Slug
+                </th>
+                <th className="p-4 sm:p-5 text-xs font-semibold uppercase tracking-wider text-[#646c8a] hidden lg:table-cell">
+                  Status
+                </th>
+                <th className="p-4 sm:p-5 text-xs font-semibold uppercase tracking-wider text-[#646c8a] hidden sm:table-cell">
+                  Order
+                </th>
+                <th className="p-4 sm:p-5 text-xs font-semibold uppercase tracking-wider text-right text-[#646c8a]">
+                  Actions
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y">
-              {services.map((service) => (
-                <tr key={service.id} className="hover:bg-muted/30 transition-colors group">
-                  <td className="p-5">
-                    <div className="h-10 w-10 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                       <DynamicIcon name={service.icon_name} className="h-5 w-5" />
+            <tbody className="divide-y divide-[#eef1fb]">
+              {filteredServices.map((service) => (
+                <tr
+                  key={service.id}
+                  className="hover:bg-[#f8faff] transition-colors"
+                >
+                  <td className="p-4 sm:p-5">
+                    <div className="flex items-center gap-3.5">
+                      <div className="size-10 rounded-xl bg-[#eef2ff] border border-[#dce3ff] flex items-center justify-center text-[#3b46ff] shrink-0">
+                        <DynamicIcon name={service.icon_name} className="size-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-sm sm:text-base text-[#111536]">
+                          {service.title}
+                        </div>
+                        <div className="text-xs text-[#646c8a] line-clamp-1 mt-0.5 max-w-md">
+                          {service.short_description}
+                        </div>
+                      </div>
                     </div>
                   </td>
-                  <td className="p-5 font-semibold text-base">{service.title}</td>
-                  <td className="p-5 text-muted-foreground hidden md:table-cell">{service.slug}</td>
-                  <td className="p-5 hidden lg:table-cell">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${service.status === 'published' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'}`}>
+                  <td className="p-4 sm:p-5 text-xs font-mono text-[#5c6380] hidden md:table-cell">
+                    /{service.slug}
+                  </td>
+                  <td className="p-4 sm:p-5 hidden lg:table-cell">
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium capitalize ${
+                        service.status === "published"
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70"
+                          : "bg-amber-50 text-amber-700 border border-amber-200/70"
+                      }`}
+                    >
+                      <span
+                        className={`size-1.5 rounded-full ${
+                          service.status === "published"
+                            ? "bg-emerald-500"
+                            : "bg-amber-500"
+                        }`}
+                      />
                       {service.status}
                     </span>
                   </td>
-                  <td className="p-5 text-muted-foreground hidden sm:table-cell">{service.display_order}</td>
-                  <td className="p-5">
-                    <div className="flex items-center justify-end gap-3 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                  <td className="p-4 sm:p-5 text-xs font-semibold tabular-nums text-[#5c6380] hidden sm:table-cell">
+                    #{service.display_order}
+                  </td>
+                  <td className="p-4 sm:p-5">
+                    <div className="flex items-center justify-end gap-2">
                       <button
+                        type="button"
                         onClick={() => handleEdit(service)}
-                        className="cursor-pointer text-sm font-medium text-blue-500 hover:text-blue-600 hover:underline px-2 py-1"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#3b46ff] bg-[#eef2ff] hover:bg-[#e1e8ff] border border-[#dce3ff] transition-colors cursor-pointer"
                       >
-                        Edit
+                        <Edit2 className="size-3.5" />
+                        <span>Edit</span>
                       </button>
-                      <form action={async () => {
-                        if(confirm('Are you sure you want to delete this service?')) {
-                          await deleteService(service.id);
-                        }
-                      }}>
-                        <button type="submit" className="cursor-pointer text-sm font-medium text-destructive hover:text-red-600 hover:underline px-2 py-1">
-                          Delete
-                        </button>
-                      </form>
+
+                      <DeleteActionButton
+                        itemName={service.title}
+                        compact
+                        onDelete={() => deleteService(service.id)}
+                      />
                     </div>
                   </td>
                 </tr>
               ))}
-              {(!services || services.length === 0) && (
+              {filteredServices.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-12 text-center">
-                    <h3 className="text-lg font-medium text-foreground">No services found</h3>
-                    <p className="text-muted-foreground mt-1">Get started by adding your first service.</p>
+                  <td colSpan={5} className="p-12 text-center">
+                    <div className="inline-flex items-center justify-center size-12 rounded-2xl bg-[#eef2ff] text-[#3b46ff] mb-3">
+                      <Briefcase className="size-6" />
+                    </div>
+                    <h3 className="text-base font-semibold text-[#111536]">
+                      No services found
+                    </h3>
+                    <p className="text-xs text-[#646c8a] mt-1">
+                      Add your first service to populate your Services page.
+                    </p>
                   </td>
                 </tr>
               )}
@@ -115,40 +210,18 @@ export default function ServicesDashboard({ services }: { services: Service[] })
         </div>
       </div>
 
-      <AnimatePresence>
-        {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={handleCloseModal}
-              className="absolute inset-0 bg-background/80 backdrop-blur-sm"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-xl glass rounded-2xl shadow-2xl border bg-card/50 overflow-hidden flex flex-col max-h-[90vh]"
-            >
-              <div className="p-6 border-b bg-muted/20 flex justify-between items-center shrink-0">
-                <h2 className="text-xl font-semibold font-display">
-                  {editingService ? "Edit Service" : "Add New Service"}
-                </h2>
-                <button
-                  onClick={handleCloseModal}
-                  className="cursor-pointer text-muted-foreground hover:text-foreground transition-colors p-1"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                </button>
-              </div>
-              <div className="p-6 overflow-y-auto">
-                <ServiceForm initialData={editingService || undefined} onClose={handleCloseModal} />
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <DashboardModal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        title={editingService ? "Edit Service" : "Add New Service"}
+        subtitle="Use the visual icon picker and interactive benefits builder."
+        maxWidth="max-w-2xl"
+      >
+        <ServiceForm
+          initialData={editingService || undefined}
+          onClose={handleCloseModal}
+        />
+      </DashboardModal>
     </div>
   );
 }

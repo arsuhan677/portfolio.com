@@ -1,63 +1,121 @@
 "use server";
 
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 
-export async function addTestimonial(formData: FormData) {
-  const name = formData.get("name") as string;
-  const role = formData.get("role") as string;
-  const quote = formData.get("quote") as string;
-  const rating = parseInt(formData.get("rating") as string) || 5;
+type ActionResult = { success: boolean; error?: string };
 
-  const { error } = await supabase.from("testimonials").insert({
-    name,
-    role,
-    quote,
-    rating,
-  });
+export async function addTestimonial(
+  formData: FormData
+): Promise<ActionResult> {
+  try {
+    const supabase = await createClient();
+    const name = ((formData.get("name") as string) || "").trim();
+    const role = ((formData.get("role") as string) || "").trim();
+    const quote = ((formData.get("quote") as string) || "").trim();
+    const rawRating = Number.parseInt(formData.get("rating") as string, 10);
+    const rating = Number.isFinite(rawRating)
+      ? Math.min(5, Math.max(1, rawRating))
+      : 5;
 
-  if (error) {
-    console.error("Error adding testimonial:", error);
-    return { success: false, error: error.message };
+    if (!name || !role || !quote) {
+      return { success: false, error: "Name, role, and quote are required." };
+    }
+
+    const { error } = await supabase.from("testimonials").insert({
+      name,
+      role,
+      quote,
+      rating,
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath("/");
+    revalidatePath("/softzeniq");
+    revalidatePath("/softzeniq/testimonials");
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Failed to add testimonial.",
+    };
   }
-
-  revalidatePath("/");
-  revalidatePath("/softzeniq/testimonials");
-  return { success: true };
 }
 
-export async function deleteTestimonial(id: string) {
-  const { error } = await supabase.from("testimonials").delete().eq("id", id);
-  
-  if (error) {
-    console.error("Error deleting testimonial:", error);
-    return { success: false, error: error.message };
-  }
+export async function deleteTestimonial(id: string): Promise<ActionResult> {
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("testimonials")
+      .delete()
+      .eq("id", id);
 
-  revalidatePath("/");
-  revalidatePath("/softzeniq/testimonials");
-  return { success: true };
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath("/");
+    revalidatePath("/softzeniq");
+    revalidatePath("/softzeniq/testimonials");
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to delete testimonial.",
+    };
+  }
 }
 
-export async function updateTestimonial(id: string, formData: FormData) {
-  const name = formData.get("name") as string;
-  const role = formData.get("role") as string;
-  const quote = formData.get("quote") as string;
-  const rating = parseInt(formData.get("rating") as string) || 5;
+export async function updateTestimonial(
+  id: string,
+  formData: FormData
+): Promise<ActionResult> {
+  try {
+    const supabase = await createClient();
+    const name = ((formData.get("name") as string) || "").trim();
+    const role = ((formData.get("role") as string) || "").trim();
+    const quote = ((formData.get("quote") as string) || "").trim();
+    const rawRating = Number.parseInt(formData.get("rating") as string, 10);
+    const rating = Number.isFinite(rawRating)
+      ? Math.min(5, Math.max(1, rawRating))
+      : 5;
 
-  const { error } = await supabase.from("testimonials").update({
-    name,
-    role,
-    quote,
-    rating,
-  }).eq("id", id);
+    if (!name || !role || !quote) {
+      return { success: false, error: "Name, role, and quote are required." };
+    }
 
-  if (error) {
-    console.error("Error updating testimonial:", error);
-    return { success: false, error: error.message };
+    const { error } = await supabase
+      .from("testimonials")
+      .update({
+        name,
+        role,
+        quote,
+        rating,
+      })
+      .eq("id", id);
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath("/");
+    revalidatePath("/softzeniq");
+    revalidatePath("/softzeniq/testimonials");
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to update testimonial.",
+    };
   }
-
-  revalidatePath("/");
-  revalidatePath("/softzeniq/testimonials");
-  return { success: true };
 }

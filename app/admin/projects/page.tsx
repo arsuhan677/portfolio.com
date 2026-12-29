@@ -2,7 +2,7 @@ import { createClient } from "@/utils/supabase/server";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { Edit2, Plus, Trash2 } from "lucide-react";
+import { Edit2, Plus } from "lucide-react";
 
 export default async function AdminProjects() {
   const supabase = await createClient();
@@ -12,8 +12,8 @@ export default async function AdminProjects() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-white">Projects</h1>
-        <Link href="/admin/projects/new">
-          <Button><Plus className="mr-2 h-4 w-4" /> Add Project</Button>
+        <Link href="/softzeniq/projects">
+          <Button><Plus className="mr-2 h-4 w-4" /> Manage Projects</Button>
         </Link>
       </div>
       
@@ -41,7 +41,7 @@ export default async function AdminProjects() {
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
-                    <Link href={`/admin/projects/${project.id}`}>
+                    <Link href="/softzeniq/projects">
                       <Button variant="outline" size="sm" className="bg-transparent border-zinc-700 text-zinc-300 hover:text-white"><Edit2 className="h-4 w-4" /></Button>
                     </Link>
                   </div>

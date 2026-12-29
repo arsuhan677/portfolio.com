@@ -1,48 +1,81 @@
 "use client";
 
-import { createClient } from "@/utils/supabase/client";
 import { Button } from "@/components/ui/button";
-import { UploadCloud, Trash2, Copy } from "lucide-react";
-import { useState, useEffect } from "react";
-import Image from "next/image";
+import { Label } from "@/components/ui/label";
+import { createClient } from "@/utils/supabase/client";
+import { Copy, Trash2, UploadCloud } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+
+type MediaFile = {
+  id: string | null;
+  name: string;
+  url: string;
+};
 
 export default function AdminMedia() {
-  const supabase = createClient();
-  const [files, setFiles] = useState<any[]>([]);
+  const [files, setFiles] = useState<MediaFile[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchFiles = async () => {
-    setLoading(true);
-    const { data, error } = await supabase.storage.from('media').list();
+  const loadFiles = useCallback(async () => {
+    const supabase = createClient();
+    const { data, error } = await supabase.storage.from("media").list();
     if (!error && data) {
-      // Get public URLs
-      const filesWithUrls = data.filter(f => f.name !== '.emptyFolderPlaceholder').map((file) => ({
-        ...file,
-        url: supabase.storage.from('media').getPublicUrl(file.name).data.publicUrl
-      }));
+      const filesWithUrls = data
+        .filter((f) => f.name !== ".emptyFolderPlaceholder")
+        .map((file) => ({
+          id: file.id,
+          name: file.name,
+          url: supabase.storage.from("media").getPublicUrl(file.name).data
+            .publicUrl,
+        }));
       setFiles(filesWithUrls);
     }
     setLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
-    fetchFiles();
+    let active = true;
+    const supabase = createClient();
+    supabase.storage
+      .from("media")
+      .list()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (!error && data) {
+          const filesWithUrls = data
+            .filter((f) => f.name !== ".emptyFolderPlaceholder")
+            .map((file) => ({
+              id: file.id,
+              name: file.name,
+              url: supabase.storage.from("media").getPublicUrl(file.name).data
+                .publicUrl,
+            }));
+          setFiles(filesWithUrls);
+        }
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return;
+    setLoading(true);
+    const supabase = createClient();
     const file = e.target.files[0];
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${Math.random()}.${fileExt}`;
-    const filePath = `${fileName}`;
-    
-    await supabase.storage.from('media').upload(filePath, file);
-    fetchFiles();
+    const fileExt = file.name.split(".").pop() || "png";
+    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
+
+    await supabase.storage.from("media").upload(fileName, file);
+    await loadFiles();
   };
 
   const handleDelete = async (name: string) => {
-    await supabase.storage.from('media').remove([name]);
-    fetchFiles();
+    setLoading(true);
+    const supabase = createClient();
+    await supabase.storage.from("media").remove([name]);
+    await loadFiles();
   };
 
   return (
@@ -50,7 +83,10 @@ export default function AdminMedia() {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-white">Media Library</h1>
         <div>
-          <Label htmlFor="upload-media" className="cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 rounded-md inline-flex items-center gap-2">
+          <Label
+            htmlFor="upload-media"
+            className="cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 rounded-md inline-flex items-center gap-2"
+          >
             <UploadCloud className="h-4 w-4" />
             Upload File
           </Label>
@@ -69,15 +105,29 @@ export default function AdminMedia() {
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
           {files.map((file) => (
-            <div key={file.id} className="relative group rounded-lg overflow-hidden border border-zinc-800 bg-zinc-900/50 aspect-square">
-              {/* Using native img for simplicity here since sizes are dynamic */}
+            <div
+              key={file.id || file.name}
+              className="relative group rounded-lg overflow-hidden border border-zinc-800 bg-zinc-900/50 aspect-square"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={file.url} alt={file.name} className="w-full h-full object-cover" />
+              <img
+                src={file.url}
+                alt={file.name}
+                className="w-full h-full object-cover"
+              />
               <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                <Button size="sm" variant="secondary" onClick={() => navigator.clipboard.writeText(file.url)}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => navigator.clipboard.writeText(file.url)}
+                >
                   <Copy className="h-4 w-4" />
                 </Button>
-                <Button size="sm" variant="destructive" onClick={() => handleDelete(file.name)}>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => handleDelete(file.name)}
+                >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -92,9 +142,4 @@ export default function AdminMedia() {
       )}
     </div>
   );
-}
-
-// Just duplicating Label here to avoid import issues inside client component if not set correctly
-function Label({ children, htmlFor, className }: any) {
-  return <label htmlFor={htmlFor} className={className}>{children}</label>;
 }

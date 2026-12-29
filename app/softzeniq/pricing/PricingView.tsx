@@ -1,12 +1,22 @@
 "use client";
 
+import { deletePricingPlan } from "@/app/actions/pricing";
+import {
+  DashboardModal,
+  DashboardPageHeader,
+  DeleteActionButton,
+} from "@/components/dashboard/DashboardUI";
+import { BarChart3, Check, Edit2, Sparkles } from "lucide-react";
 import { useState } from "react";
 import PricingForm, { PricingPlan } from "./PricingForm";
-import { AnimatePresence, motion } from "framer-motion";
-import { deletePricingPlan } from "@/app/actions/pricing";
-import { Check } from "lucide-react";
 
-export default function PricingView({ plans }: { plans: PricingPlan[] | null }) {
+export default function PricingView({
+  plans,
+  loadError,
+}: {
+  plans: PricingPlan[] | null;
+  loadError?: string;
+}) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<PricingPlan | null>(null);
 
@@ -22,134 +32,132 @@ export default function PricingView({ plans }: { plans: PricingPlan[] | null }) 
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
-    setTimeout(() => setEditingItem(null), 300);
+    setTimeout(() => setEditingItem(null), 200);
   };
 
+  const items = plans || [];
+
   return (
-    <div className="p-6 max-w-[1440px] mx-auto">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
-        <div>
-          <h1 className="text-3xl font-bold font-display text-foreground">Pricing Plans Dashboard</h1>
-          <p className="text-muted-foreground mt-1">Manage your pricing tiers and features.</p>
-        </div>
-        <button
-          onClick={handleAddNew}
-          className="cursor-pointer bg-primary text-primary-foreground px-6 py-2.5 rounded-full font-medium hover:shadow-glow transition-all active:scale-95"
-        >
-          + Add Pricing Plan
-        </button>
-      </div>
+    <div className="max-w-[1440px] mx-auto">
+      <DashboardPageHeader
+        eyebrow="Engagements"
+        count={items.length}
+        title="Pricing Plans"
+        description="Manage pricing packages and deliverables displayed on the Services page."
+        actionLabel="Add Pricing Plan"
+        onAction={handleAddNew}
+      />
 
-      <div className="glass rounded-2xl overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted/50 border-b">
-              <tr>
-                <th className="p-5 font-semibold text-muted-foreground">Plan Details</th>
-                <th className="p-5 font-semibold text-muted-foreground">Price</th>
-                <th className="p-5 font-semibold text-muted-foreground">Status</th>
-                <th className="p-5 font-semibold text-right text-muted-foreground">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {plans?.map((p) => (
-                <tr key={p.id} className="hover:bg-muted/30 transition-colors group">
-                  <td className="p-5">
-                    <div className="font-semibold text-base mb-1">{p.name}</div>
-                    <div className="text-xs text-muted-foreground">{p.desc}</div>
-                    <div className="mt-2 flex gap-1 flex-wrap">
-                      {p.features?.map((f, i) => (
-                        <span key={i} className="inline-flex items-center gap-1 text-[10px] bg-muted px-2 py-0.5 rounded-full text-muted-foreground">
-                          <Check className="w-3 h-3" /> {f}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="p-5 whitespace-nowrap">
-                    <span className="font-bold text-lg">{p.price}</span>
-                    <span className="text-muted-foreground ml-1">{p.period}</span>
-                  </td>
-                  <td className="p-5">
-                    {p.highlight ? (
-                      <span className="bg-primary text-primary-foreground px-3 py-1 rounded-full text-xs font-semibold">
-                        Highlighted
-                      </span>
-                    ) : (
-                      <span className="bg-muted text-muted-foreground px-3 py-1 rounded-full text-xs font-medium">
-                        Standard
-                      </span>
-                    )}
-                  </td>
-                  <td className="p-5">
-                    <div className="flex items-center justify-end gap-3 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button
-                        onClick={() => handleEdit(p)}
-                        className="cursor-pointer text-sm font-medium text-blue-500 hover:text-blue-600 hover:underline px-2 py-1"
-                      >
-                        Edit
-                      </button>
-                      <form action={async () => {
-                        await deletePricingPlan(p.id);
-                      }}>
-                        <button type="submit" className="cursor-pointer text-sm font-medium text-destructive hover:text-red-600 hover:underline px-2 py-1">
-                          Delete
-                        </button>
-                      </form>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {(!plans || plans.length === 0) && (
-                <tr>
-                  <td colSpan={4} className="p-12 text-center">
-                    <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-muted mb-4">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M7 15h0M2 9.5h20"></path></svg>
-                    </div>
-                    <h3 className="text-lg font-medium text-foreground">No pricing plans found</h3>
-                    <p className="text-muted-foreground mt-1">Get started by adding your first pricing tier.</p>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+      {loadError && (
+        <div className="mb-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs sm:text-sm text-rose-700">
+          Database notice: {loadError}
         </div>
-      </div>
+      )}
 
-      {/* Modal Popup */}
-      <AnimatePresence>
-        {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={handleCloseModal}
-              className="absolute inset-0 bg-background/80 backdrop-blur-sm"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-lg glass rounded-2xl shadow-2xl border bg-card/50 overflow-hidden"
+      {items.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {items.map((p) => (
+            <div
+              key={p.id}
+              className={`relative rounded-2xl p-6 flex flex-col justify-between border transition-shadow ${
+                p.highlight
+                  ? "border-[#3b46ff] bg-gradient-to-b from-[#eef2ff] via-white to-white shadow-[0_16px_40px_-18px_rgba(59,70,255,0.28)]"
+                  : "border-[#e3e8f7] bg-white shadow-[0_12px_32px_-18px_rgba(20,28,90,0.12)]"
+              }`}
             >
-              <div className="p-6 border-b bg-muted/20 flex justify-between items-center">
-                <h2 className="text-xl font-semibold font-display">
-                  {editingItem ? "Edit Plan" : "Add Plan"}
-                </h2>
-                <button
-                  onClick={handleCloseModal}
-                  className="cursor-pointer text-muted-foreground hover:text-foreground transition-colors p-1"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                </button>
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <h3 className="text-lg font-semibold text-[#111536]">
+                    {p.name}
+                  </h3>
+                  {p.highlight ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#3b46ff] text-white px-2.5 py-0.5 text-[11px] font-semibold">
+                      <Sparkles className="size-3" />
+                      Most Popular
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-[#f4f6ff] border border-[#e3e8f7] text-[#5c6380] px-2.5 py-0.5 text-[11px] font-medium">
+                      Standard
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-3xl font-bold tracking-[-0.03em] text-[#111536]">
+                    {p.price}
+                  </span>
+                  {p.period && (
+                    <span className="text-xs font-medium text-[#646c8a]">
+                      {p.period}
+                    </span>
+                  )}
+                </div>
+
+                <p className="mt-2 text-xs text-[#5c6380] leading-relaxed">
+                  {p.desc}
+                </p>
+
+                <ul className="mt-4 pt-4 border-t border-[#edf0fa] space-y-2">
+                  {p.features?.map((f, idx) => (
+                    <li
+                      key={`${idx}-${f}`}
+                      className="flex items-start gap-2 text-xs text-[#2a3154]"
+                    >
+                      <Check className="size-3.5 text-[#3b46ff] shrink-0 mt-0.5" />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <div className="p-6">
-                <PricingForm initialData={editingItem || undefined} onClose={handleCloseModal} />
+
+              <div className="mt-6 pt-4 border-t border-[#edf0fa] flex items-center justify-between gap-3">
+                <span className="text-[11px] font-medium text-[#646c8a]">
+                  CTA: <strong className="text-[#111536]">{p.cta}</strong>
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleEdit(p)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#3b46ff] bg-[#eef2ff] hover:bg-[#e1e8ff] border border-[#dce3ff] transition-colors cursor-pointer"
+                  >
+                    <Edit2 className="size-3.5" />
+                    <span>Edit</span>
+                  </button>
+                  <DeleteActionButton
+                    itemName={p.name}
+                    compact
+                    onDelete={() => deletePricingPlan(p.id)}
+                  />
+                </div>
               </div>
-            </motion.div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-[#e3e8f7] bg-white p-12 text-center shadow-[0_12px_32px_-18px_rgba(20,28,90,0.12)]">
+          <div className="inline-flex items-center justify-center size-12 rounded-2xl bg-[#eef2ff] text-[#3b46ff] mb-3">
+            <BarChart3 className="size-6" />
           </div>
-        )}
-      </AnimatePresence>
+          <h3 className="text-base font-semibold text-[#111536]">
+            No pricing plans configured
+          </h3>
+          <p className="text-xs text-[#646c8a] mt-1">
+            Add pricing packages to display on the Services page.
+          </p>
+        </div>
+      )}
+
+      <DashboardModal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        title={editingItem ? "Edit Pricing Plan" : "Add Pricing Plan"}
+        maxWidth="max-w-xl"
+      >
+        <PricingForm
+          initialData={editingItem || undefined}
+          onClose={handleCloseModal}
+        />
+      </DashboardModal>
     </div>
   );
 }

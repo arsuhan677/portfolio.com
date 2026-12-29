@@ -1,14 +1,36 @@
 "use client";
 
-import { Project } from "@/data/Project";
-import { useState } from "react";
-import ProjectForm from "./ProjectForm";
-import { AnimatePresence, motion } from "framer-motion";
 import { deleteProject } from "@/app/actions/projects";
+import {
+  DashboardModal,
+  DashboardPageHeader,
+  DashboardSearchBar,
+  DeleteActionButton,
+} from "@/components/dashboard/DashboardUI";
+import { Project } from "@/data/Project";
+import { Edit2, ExternalLink, FolderKanban } from "lucide-react";
+import { useMemo, useState } from "react";
+import ProjectForm from "./ProjectForm";
 
-export default function DashboardView({ projects, categories }: { projects: Project[] | null, categories: any[] }) {
+type CategoryRecord = {
+  id: string;
+  name: string;
+  slug?: string;
+};
+
+export default function DashboardView({
+  projects,
+  categories,
+  loadError,
+}: {
+  projects: Project[] | null;
+  categories: CategoryRecord[];
+  loadError?: string;
+}) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
 
   const handleEdit = (project: Project) => {
     setEditingProject(project);
@@ -22,92 +44,192 @@ export default function DashboardView({ projects, categories }: { projects: Proj
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
-    setTimeout(() => setEditingProject(null), 300);
+    setTimeout(() => setEditingProject(null), 200);
   };
 
-  return (
-    <div className="p-6 max-w-[1440px] mx-auto">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
-        <div>
-          <h1 className="text-3xl font-bold font-display text-foreground">Projects Dashboard</h1>
-          <p className="text-muted-foreground mt-1">Manage your portfolio projects and external links.</p>
-        </div>
-        <button
-          onClick={handleAddNew}
-          className="cursor-pointer bg-primary text-primary-foreground px-6 py-2.5 rounded-full font-medium hover:shadow-glow transition-all active:scale-95"
-        >
-          + Add New Project
-        </button>
-      </div>
+  const categoryFilterOptions = useMemo(() => {
+    const set = new Set<string>(["All"]);
+    categories.forEach((c) => c.name && set.add(c.name));
+    projects?.forEach((p) => p.category && set.add(p.category));
+    return Array.from(set);
+  }, [categories, projects]);
 
-      <div className="glass rounded-2xl overflow-hidden shadow-sm">
+  const filteredProjects = useMemo(() => {
+    const list = projects || [];
+    const q = searchQuery.trim().toLowerCase();
+    return list.filter((p) => {
+      const matchesCat =
+        selectedCategory === "All" || p.category === selectedCategory;
+      const matchesQuery =
+        !q ||
+        p.title.toLowerCase().includes(q) ||
+        (p.client || "").toLowerCase().includes(q) ||
+        (p.summary || "").toLowerCase().includes(q);
+      return matchesCat && matchesQuery;
+    });
+  }, [projects, searchQuery, selectedCategory]);
+
+  return (
+    <div className="max-w-[1440px] mx-auto">
+      <DashboardPageHeader
+        eyebrow="Content CMS"
+        count={projects?.length || 0}
+        title="Projects Showcase"
+        description="Manage portfolio case studies, preview artwork, external links, and Home page visibility."
+        actionLabel="Add New Project"
+        onAction={handleAddNew}
+      />
+
+      {loadError && (
+        <div className="mb-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs sm:text-sm text-rose-700">
+          Database notice: {loadError}
+        </div>
+      )}
+
+      <DashboardSearchBar
+        value={searchQuery}
+        onChange={setSearchQuery}
+        placeholder="Search by title, client, or summary..."
+        rightSlot={
+          categoryFilterOptions.length > 2 &&
+          categoryFilterOptions.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setSelectedCategory(cat)}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                selectedCategory === cat
+                  ? "bg-[#3b46ff] text-white"
+                  : "bg-white border border-[#e3e8f7] text-[#5c6380] hover:text-[#111536]"
+              }`}
+            >
+              {cat}
+            </button>
+          ))
+        }
+      />
+
+      <div className="rounded-2xl border border-[#e3e8f7] bg-white shadow-[0_12px_32px_-18px_rgba(20,28,90,0.12)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-muted/50 border-b">
+            <thead className="bg-[#f7f9fe] border-b border-[#e8ecfa]">
               <tr>
-                <th className="p-5 font-semibold text-muted-foreground">Project Details</th>
-                <th className="p-5 font-semibold text-muted-foreground">Category</th>
-                <th className="p-5 font-semibold text-muted-foreground">Visibility</th>
-                <th className="p-5 font-semibold text-right text-muted-foreground">Actions</th>
+                <th className="p-4 sm:p-5 text-xs font-semibold uppercase tracking-wider text-[#646c8a]">
+                  Project
+                </th>
+                <th className="p-4 sm:p-5 text-xs font-semibold uppercase tracking-wider text-[#646c8a]">
+                  Category
+                </th>
+                <th className="p-4 sm:p-5 text-xs font-semibold uppercase tracking-wider text-[#646c8a] hidden md:table-cell">
+                  Visibility
+                </th>
+                <th className="p-4 sm:p-5 text-xs font-semibold uppercase tracking-wider text-right text-[#646c8a]">
+                  Actions
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y">
-              {projects?.map((project) => (
-                <tr key={project.id} className="hover:bg-muted/30 transition-colors group">
-                  <td className="p-5">
-                    <div className="font-semibold text-base mb-1">{project.title}</div>
-                    {project.link && (
-                      <div className="text-xs text-muted-foreground">
-                        <a href={project.link} target="_blank" rel="noreferrer" className="hover:text-primary transition-colors flex items-center gap-1">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-                          {project.link.replace(/^https?:\/\//, '')}
-                        </a>
+            <tbody className="divide-y divide-[#eef1fb]">
+              {filteredProjects.map((project) => (
+                <tr
+                  key={project.id}
+                  className="hover:bg-[#f8faff] transition-colors"
+                >
+                  <td className="p-4 sm:p-5">
+                    <div className="flex items-center gap-3.5">
+                      <div
+                        className="size-12 rounded-xl overflow-hidden shrink-0 border border-[#e3e8f7]"
+                        style={{
+                          background:
+                            project.gradient ||
+                            "linear-gradient(135deg, #3b46ff, #8d8afd)",
+                        }}
+                      >
+                        {project.image_url && (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={project.image_url}
+                            alt={project.title}
+                            className="w-full h-full object-cover"
+                          />
+                        )}
                       </div>
-                    )}
+                      <div className="min-w-0">
+                        <div className="font-semibold text-sm sm:text-base text-[#111536] truncate">
+                          {project.title}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-[#646c8a]">
+                          {project.client && <span>Client: {project.client}</span>}
+                          {project.link && (
+                            <a
+                              href={project.link}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-[#3b46ff] hover:underline"
+                            >
+                              <span>{project.link.replace(/^https?:\/\//, "")}</span>
+                              <ExternalLink className="size-3" />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </td>
-                  <td className="p-5">
-                    <span className="bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-semibold">
+
+                  <td className="p-4 sm:p-5">
+                    <span className="inline-flex items-center bg-[#eef2ff] border border-[#dce3ff] text-[#3b46ff] px-3 py-1 rounded-full text-xs font-semibold">
                       {project.category}
                     </span>
                   </td>
-                  <td className="p-5">
+
+                  <td className="p-4 sm:p-5 hidden md:table-cell">
                     {project.show_on_home ? (
-                      <span className="inline-flex items-center gap-1.5 text-green-500 font-medium text-xs bg-green-500/10 px-2.5 py-1 rounded-full">
-                        <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span> Home Page
+                      <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium text-xs bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 rounded-full">
+                        <span className="size-1.5 rounded-full bg-emerald-500" />
+                        Home &amp; Work
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs bg-muted px-2.5 py-1 rounded-full">
-                        <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground"></span> Portfolio Only
+                      <span className="inline-flex items-center gap-1.5 text-[#5c6380] font-medium text-xs bg-[#f4f6ff] border border-[#e3e8f7] px-2.5 py-1 rounded-full">
+                        <span className="size-1.5 rounded-full bg-[#9aa0bc]" />
+                        Work Page Only
                       </span>
                     )}
                   </td>
-                  <td className="p-5">
-                    <div className="flex items-center justify-end gap-3 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+
+                  <td className="p-4 sm:p-5">
+                    <div className="flex items-center justify-end gap-2">
                       <button
+                        type="button"
                         onClick={() => handleEdit(project)}
-                        className="cursor-pointer text-sm font-medium text-blue-500 hover:text-blue-600 hover:underline px-2 py-1"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#3b46ff] bg-[#eef2ff] hover:bg-[#e1e8ff] border border-[#dce3ff] transition-colors cursor-pointer"
                       >
-                        Edit
+                        <Edit2 className="size-3.5" />
+                        <span>Edit</span>
                       </button>
-                      <form action={async () => {
-                        await deleteProject(project.id);
-                      }}>
-                        <button type="submit" className="cursor-pointer text-sm font-medium text-destructive hover:text-red-600 hover:underline px-2 py-1">
-                          Delete
-                        </button>
-                      </form>
+
+                      <DeleteActionButton
+                        itemName={project.title}
+                        compact
+                        onDelete={() => deleteProject(project.id)}
+                      />
                     </div>
                   </td>
                 </tr>
               ))}
-              {(!projects || projects.length === 0) && (
+
+              {filteredProjects.length === 0 && (
                 <tr>
                   <td colSpan={4} className="p-12 text-center">
-                    <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-muted mb-4">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></svg>
+                    <div className="inline-flex items-center justify-center size-12 rounded-2xl bg-[#eef2ff] text-[#3b46ff] mb-3">
+                      <FolderKanban className="size-6" />
                     </div>
-                    <h3 className="text-lg font-medium text-foreground">No projects found</h3>
-                    <p className="text-muted-foreground mt-1">Get started by adding your first portfolio project.</p>
+                    <h3 className="text-base font-semibold text-[#111536]">
+                      No matching projects
+                    </h3>
+                    <p className="text-xs text-[#646c8a] mt-1">
+                      {searchQuery || selectedCategory !== "All"
+                        ? "Try clearing your search or category filter."
+                        : "Get started by adding your first portfolio project."}
+                    </p>
                   </td>
                 </tr>
               )}
@@ -116,41 +238,19 @@ export default function DashboardView({ projects, categories }: { projects: Proj
         </div>
       </div>
 
-      {/* Modal Popup */}
-      <AnimatePresence>
-        {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={handleCloseModal}
-              className="absolute inset-0 bg-background/80 backdrop-blur-sm"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-lg glass rounded-2xl shadow-2xl border bg-card/50 overflow-hidden"
-            >
-              <div className="p-6 border-b bg-muted/20 flex justify-between items-center">
-                <h2 className="text-xl font-semibold font-display">
-                  {editingProject ? "Edit Project" : "Add New Project"}
-                </h2>
-                <button
-                  onClick={handleCloseModal}
-                  className="cursor-pointer text-muted-foreground hover:text-foreground transition-colors p-1"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                </button>
-              </div>
-              <div className="p-6">
-                <ProjectForm initialData={editingProject || undefined} onClose={handleCloseModal} categories={categories} />
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <DashboardModal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        title={editingProject ? "Edit Project" : "Add New Project"}
+        subtitle="Changes sync directly with your Home showcase and Work page."
+        maxWidth="max-w-2xl"
+      >
+        <ProjectForm
+          initialData={editingProject || undefined}
+          onClose={handleCloseModal}
+          categories={categories}
+        />
+      </DashboardModal>
     </div>
   );
 }

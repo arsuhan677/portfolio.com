@@ -1,8 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { deleteCategory } from "@/app/actions/categories";
+import {
+  DashboardModal,
+  DashboardPageHeader,
+  DashboardSearchBar,
+  DeleteActionButton,
+} from "@/components/dashboard/DashboardUI";
+import { Edit2, Tags } from "lucide-react";
+import { useMemo, useState } from "react";
 import CategoryForm from "./CategoryForm";
 
 export type Category = {
@@ -11,9 +17,16 @@ export type Category = {
   slug: string;
 };
 
-export default function CategoriesDashboard({ categories }: { categories: Category[] }) {
+export default function CategoriesDashboard({
+  categories,
+  loadError,
+}: {
+  categories: Category[];
+  loadError?: string;
+}) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const handleEdit = (category: Category) => {
     setEditingCategory(category);
@@ -27,63 +40,108 @@ export default function CategoriesDashboard({ categories }: { categories: Catego
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
-    setTimeout(() => setEditingCategory(null), 300);
+    setTimeout(() => setEditingCategory(null), 200);
   };
 
-  return (
-    <div className="p-6 max-w-[1440px] mx-auto">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
-        <div>
-          <h1 className="text-3xl font-bold font-display text-foreground">Categories Dashboard</h1>
-          <p className="text-muted-foreground mt-1">Manage project and portfolio categories.</p>
-        </div>
-        <button
-          onClick={handleAddNew}
-          className="cursor-pointer bg-primary text-primary-foreground px-6 py-2.5 rounded-full font-medium hover:shadow-glow transition-all active:scale-95"
-        >
-          + Add New Category
-        </button>
-      </div>
+  const filteredCategories = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return categories;
+    return categories.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q)
+    );
+  }, [categories, searchQuery]);
 
-      <div className="glass rounded-2xl overflow-hidden shadow-sm">
+  return (
+    <div className="max-w-[1440px] mx-auto">
+      <DashboardPageHeader
+        eyebrow="Taxonomy"
+        count={categories.length}
+        title="Categories Dashboard"
+        description="Manage filter categories used across your Work portfolio and project editor."
+        actionLabel="Add New Category"
+        onAction={handleAddNew}
+      />
+
+      {loadError && (
+        <div className="mb-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs sm:text-sm text-rose-700">
+          Database notice: {loadError}
+        </div>
+      )}
+
+      <DashboardSearchBar
+        value={searchQuery}
+        onChange={setSearchQuery}
+        placeholder="Search categories..."
+      />
+
+      <div className="rounded-2xl border border-[#e3e8f7] bg-white shadow-[0_12px_32px_-18px_rgba(20,28,90,0.12)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-muted/50 border-b">
+            <thead className="bg-[#f7f9fe] border-b border-[#e8ecfa]">
               <tr>
-                <th className="p-5 font-semibold text-muted-foreground">Category Name</th>
-                <th className="p-5 font-semibold text-muted-foreground">Slug</th>
-                <th className="p-5 font-semibold text-right text-muted-foreground">Actions</th>
+                <th className="p-4 sm:p-5 text-xs font-semibold uppercase tracking-wider text-[#646c8a]">
+                  Category Name
+                </th>
+                <th className="p-4 sm:p-5 text-xs font-semibold uppercase tracking-wider text-[#646c8a]">
+                  Slug
+                </th>
+                <th className="p-4 sm:p-5 text-xs font-semibold uppercase tracking-wider text-right text-[#646c8a]">
+                  Actions
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y">
-              {categories.map((cat) => (
-                <tr key={cat.id} className="hover:bg-muted/30 transition-colors group">
-                  <td className="p-5 font-semibold text-base">{cat.name}</td>
-                  <td className="p-5 text-muted-foreground">{cat.slug}</td>
-                  <td className="p-5">
-                    <div className="flex items-center justify-end gap-3 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+            <tbody className="divide-y divide-[#eef1fb]">
+              {filteredCategories.map((cat) => (
+                <tr
+                  key={cat.id}
+                  className="hover:bg-[#f8faff] transition-colors"
+                >
+                  <td className="p-4 sm:p-5">
+                    <div className="inline-flex items-center gap-2.5">
+                      <span className="size-8 rounded-lg bg-[#eef2ff] border border-[#dce3ff] text-[#3b46ff] flex items-center justify-center">
+                        <Tags className="size-4" />
+                      </span>
+                      <span className="font-semibold text-sm sm:text-base text-[#111536]">
+                        {cat.name}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="p-4 sm:p-5 text-xs font-mono text-[#5c6380]">
+                    {cat.slug}
+                  </td>
+                  <td className="p-4 sm:p-5">
+                    <div className="flex items-center justify-end gap-2">
                       <button
+                        type="button"
                         onClick={() => handleEdit(cat)}
-                        className="cursor-pointer text-sm font-medium text-blue-500 hover:text-blue-600 hover:underline px-2 py-1"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#3b46ff] bg-[#eef2ff] hover:bg-[#e1e8ff] border border-[#dce3ff] transition-colors cursor-pointer"
                       >
-                        Edit
+                        <Edit2 className="size-3.5" />
+                        <span>Edit</span>
                       </button>
-                      <form action={async () => {
-                        await deleteCategory(cat.id);
-                      }}>
-                        <button type="submit" className="cursor-pointer text-sm font-medium text-destructive hover:text-red-600 hover:underline px-2 py-1">
-                          Delete
-                        </button>
-                      </form>
+
+                      <DeleteActionButton
+                        itemName={cat.name}
+                        compact
+                        onDelete={() => deleteCategory(cat.id)}
+                      />
                     </div>
                   </td>
                 </tr>
               ))}
-              {(!categories || categories.length === 0) && (
+              {filteredCategories.length === 0 && (
                 <tr>
                   <td colSpan={3} className="p-12 text-center">
-                    <h3 className="text-lg font-medium text-foreground">No categories found</h3>
-                    <p className="text-muted-foreground mt-1">Get started by adding your first category.</p>
+                    <div className="inline-flex items-center justify-center size-12 rounded-2xl bg-[#eef2ff] text-[#3b46ff] mb-3">
+                      <Tags className="size-6" />
+                    </div>
+                    <h3 className="text-base font-semibold text-[#111536]">
+                      No categories found
+                    </h3>
+                    <p className="text-xs text-[#646c8a] mt-1">
+                      Add categories such as Web, SaaS, E-commerce, or Mobile.
+                    </p>
                   </td>
                 </tr>
               )}
@@ -92,40 +150,17 @@ export default function CategoriesDashboard({ categories }: { categories: Catego
         </div>
       </div>
 
-      <AnimatePresence>
-        {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={handleCloseModal}
-              className="absolute inset-0 bg-background/80 backdrop-blur-sm"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-lg glass rounded-2xl shadow-2xl border bg-card/50 overflow-hidden"
-            >
-              <div className="p-6 border-b bg-muted/20 flex justify-between items-center">
-                <h2 className="text-xl font-semibold font-display">
-                  {editingCategory ? "Edit Category" : "Add New Category"}
-                </h2>
-                <button
-                  onClick={handleCloseModal}
-                  className="cursor-pointer text-muted-foreground hover:text-foreground transition-colors p-1"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                </button>
-              </div>
-              <div className="p-6">
-                <CategoryForm initialData={editingCategory || undefined} onClose={handleCloseModal} />
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <DashboardModal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        title={editingCategory ? "Edit Category" : "Add New Category"}
+        maxWidth="max-w-md"
+      >
+        <CategoryForm
+          initialData={editingCategory || undefined}
+          onClose={handleCloseModal}
+        />
+      </DashboardModal>
     </div>
   );
 }

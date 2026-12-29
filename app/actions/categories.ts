@@ -1,12 +1,31 @@
 "use server";
 
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 
-export async function addCategory(formData: FormData) {
+type ActionResult = { success: boolean; error?: string };
+
+function normalizeSlug(raw: string, name: string): string {
+  const source = (raw || name || "").toLowerCase().trim();
+  return source
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+export async function addCategory(formData: FormData): Promise<ActionResult> {
   try {
-    const name = formData.get("name") as string;
-    const slug = formData.get("slug") as string;
+    const supabase = await createClient();
+    const name = ((formData.get("name") as string) || "").trim();
+    const slug = normalizeSlug(
+      ((formData.get("slug") as string) || "").trim(),
+      name
+    );
+
+    if (!name || !slug) {
+      return { success: false, error: "Category name and slug are required." };
+    }
 
     const { error } = await supabase.from("categories").insert({
       name,
@@ -14,60 +33,87 @@ export async function addCategory(formData: FormData) {
     });
 
     if (error) {
-      console.error("Error adding category:", error);
       return { success: false, error: error.message };
     }
 
     revalidatePath("/");
     revalidatePath("/portfolio");
+    revalidatePath("/softzeniq");
     revalidatePath("/softzeniq/categories");
     revalidatePath("/softzeniq/projects");
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to add category" };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Failed to add category.",
+    };
   }
 }
 
-export async function deleteCategory(id: string) {
+export async function deleteCategory(id: string): Promise<ActionResult> {
   try {
+    const supabase = await createClient();
     const { error } = await supabase.from("categories").delete().eq("id", id);
-    
+
     if (error) {
-      console.error("Error deleting category:", error);
       return { success: false, error: error.message };
     }
 
     revalidatePath("/");
     revalidatePath("/portfolio");
+    revalidatePath("/softzeniq");
     revalidatePath("/softzeniq/categories");
     revalidatePath("/softzeniq/projects");
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to delete category" };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Failed to delete category.",
+    };
   }
 }
 
-export async function updateCategory(id: string, formData: FormData) {
+export async function updateCategory(
+  id: string,
+  formData: FormData
+): Promise<ActionResult> {
   try {
-    const name = formData.get("name") as string;
-    const slug = formData.get("slug") as string;
+    const supabase = await createClient();
+    const name = ((formData.get("name") as string) || "").trim();
+    const slug = normalizeSlug(
+      ((formData.get("slug") as string) || "").trim(),
+      name
+    );
 
-    const { error } = await supabase.from("categories").update({
-      name,
-      slug,
-    }).eq("id", id);
+    if (!name || !slug) {
+      return { success: false, error: "Category name and slug are required." };
+    }
+
+    const { error } = await supabase
+      .from("categories")
+      .update({
+        name,
+        slug,
+      })
+      .eq("id", id);
 
     if (error) {
-      console.error("Error updating category:", error);
       return { success: false, error: error.message };
     }
 
     revalidatePath("/");
     revalidatePath("/portfolio");
+    revalidatePath("/softzeniq");
     revalidatePath("/softzeniq/categories");
     revalidatePath("/softzeniq/projects");
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to update category" };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Failed to update category.",
+    };
   }
 }

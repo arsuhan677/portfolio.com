@@ -1,20 +1,27 @@
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/utils/supabase/server";
+import { getSupabaseErrorMessage } from "@/utils/supabase/errors";
 import DashboardView from "./DashboardView";
 
-export default async function ProjectsDashboard() {
-  const { data: projects, error: projectsError } = await supabase
-    .from("projects")
-    .select("*")
-    .order("created_at", { ascending: false });
+export const dynamic = "force-dynamic";
 
-  const { data: categories, error: categoriesError } = await supabase
-    .from("categories")
-    .select("*")
-    .order("name", { ascending: true });
+export default async function ProjectsDashboard() {
+  const supabase = await createClient();
+
+  const [projectsRes, categoriesRes] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("*")
+      .order("created_at", { ascending: false }),
+    supabase.from("categories").select("*").order("name", { ascending: true }),
+  ]);
 
   return (
-    <div className="min-h-screen bg-background/50">
-      <DashboardView projects={projects} categories={categories || []} />
-    </div>
+    <DashboardView
+      projects={projectsRes.data || []}
+      categories={categoriesRes.data || []}
+      loadError={projectsRes.error
+        ? getSupabaseErrorMessage(projectsRes.error, "load projects")
+        : undefined}
+    />
   );
 }

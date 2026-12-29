@@ -1,15 +1,14 @@
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/utils/supabase/server";
 import PricingView from "./PricingView";
 
+export const dynamic = "force-dynamic";
+
 export default async function PricingDashboard() {
+  const supabase = await createClient();
   const { data: plans, error } = await supabase
     .from("pricing_plans")
     .select("*")
-    .order("created_at", { ascending: true }); // Assuming we want them in the order they were created or sorted
+    .order("created_at", { ascending: true });
 
-  return (
-    <div className="min-h-screen bg-background/50">
-      <PricingView plans={plans} />
-    </div>
-  );
+  return <PricingView plans={plans || []} loadError={error?.message} />;
 }

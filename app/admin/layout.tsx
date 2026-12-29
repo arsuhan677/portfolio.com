@@ -1,12 +1,13 @@
 import { ReactNode } from "react";
 import Link from "next/link";
-import { 
-  LayoutDashboard, 
-  Briefcase, 
-  FolderGit2, 
-  Settings, 
+import {
+  Briefcase,
+  ExternalLink,
+  FolderGit2,
   Image as ImageIcon,
-  LogOut 
+  LayoutDashboard,
+  LogOut,
+  Settings,
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
@@ -46,9 +47,19 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             </Link>
           ))}
         </nav>
-        <div className="p-4 border-t border-zinc-800">
+        <div className="p-4 border-t border-zinc-800 space-y-2">
+          <Link
+            href="/softzeniq"
+            className="flex items-center justify-between px-3 py-2 rounded-md bg-indigo-600/20 border border-indigo-500/30 text-indigo-300 hover:bg-indigo-600/30 hover:text-white text-sm transition-colors"
+          >
+            <span>Studio CMS</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
           <form action="/auth/signout" method="post">
-            <button className="flex items-center gap-3 px-3 py-2 w-full text-left rounded-md hover:bg-zinc-800 transition-colors text-zinc-400 hover:text-white">
+            <button
+              type="submit"
+              className="flex items-center gap-3 px-3 py-2 w-full text-left rounded-md hover:bg-zinc-800 transition-colors text-zinc-400 hover:text-white cursor-pointer"
+            >
               <LogOut className="h-4 w-4" />
               Sign Out
             </button>
