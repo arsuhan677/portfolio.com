@@ -1,4 +1,4 @@
-import { createClient } from "@/utils/supabase/server";
+import { getHomeServices } from "@/lib/data/public";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Reveal } from "../shared/Revel";
@@ -189,13 +189,7 @@ function ServiceGlossyIcon({ index }: { index: number }) {
 }
 
 export default async function Service() {
-  const supabase = await createClient();
-  const { data: services } = await supabase
-    .from("services")
-    .select("slug, title, short_description")
-    .eq("status", "published")
-    .order("display_order", { ascending: true })
-    .limit(4);
+  const services = await getHomeServices();
 
   const items: ServiceItem[] =
     services && services.length >= 4

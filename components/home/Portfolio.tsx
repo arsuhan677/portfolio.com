@@ -1,13 +1,7 @@
-import { createClient } from "@/utils/supabase/server";
+import { getHomeProjects } from "@/lib/data/public";
 import PortfolioCarousel from "./PortfolioCarousel";
 
 export default async function Portfolio() {
-  const supabase = await createClient();
-  const { data: projects } = await supabase
-    .from("projects")
-    .select("*")
-    .eq("show_on_home", true)
-    .order("created_at", { ascending: false });
-
+  const projects = await getHomeProjects();
   return <PortfolioCarousel projects={projects || []} />;
 }

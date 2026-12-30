@@ -3,6 +3,7 @@
 import { Project, projects as fallbackProjects } from "@/data/Project";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
+import Image from "next/image";
 import { useState } from "react";
 import PortfolioModal from "./PortfolioModal";
 
@@ -117,12 +118,12 @@ export default function PortfolioCatalog({
                     style={{ background: getGradientStyle(project.gradient) }}
                   >
                     {project.image_url ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
+                      <Image
                         src={project.image_url}
                         alt={project.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                       />
                     ) : (
                       /* Clean Editorial Architectural Artwork Fallback When No Image URL Is Present */

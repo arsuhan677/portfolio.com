@@ -2,7 +2,7 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { getSupabaseErrorMessage } from "@/utils/supabase/errors";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 type ActionResult = { success: boolean; error?: string };
 
@@ -105,6 +105,7 @@ export async function addProject(formData: FormData): Promise<ActionResult> {
       return { success: false, error: error.message };
     }
 
+    revalidateTag("projects", "max");
     revalidatePath("/");
     revalidatePath("/portfolio");
     revalidatePath("/work");
@@ -178,6 +179,7 @@ export async function updateProject(
       return { success: false, error: error.message };
     }
 
+    revalidateTag("projects", "max");
     revalidatePath("/");
     revalidatePath("/portfolio");
     revalidatePath("/work");
@@ -201,6 +203,7 @@ export async function deleteProject(id: string): Promise<ActionResult> {
       return { success: false, error: error.message };
     }
 
+    revalidateTag("projects", "max");
     revalidatePath("/");
     revalidatePath("/portfolio");
     revalidatePath("/work");

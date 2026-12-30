@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 type ActionResult = { success: boolean; error?: string };
 
@@ -33,6 +33,7 @@ export async function addTestimonial(
       return { success: false, error: error.message };
     }
 
+    revalidateTag("testimonials", "max");
     revalidatePath("/");
     revalidatePath("/softzeniq");
     revalidatePath("/softzeniq/testimonials");
@@ -58,6 +59,7 @@ export async function deleteTestimonial(id: string): Promise<ActionResult> {
       return { success: false, error: error.message };
     }
 
+    revalidateTag("testimonials", "max");
     revalidatePath("/");
     revalidatePath("/softzeniq");
     revalidatePath("/softzeniq/testimonials");
@@ -105,6 +107,7 @@ export async function updateTestimonial(
       return { success: false, error: error.message };
     }
 
+    revalidateTag("testimonials", "max");
     revalidatePath("/");
     revalidatePath("/softzeniq");
     revalidatePath("/softzeniq/testimonials");

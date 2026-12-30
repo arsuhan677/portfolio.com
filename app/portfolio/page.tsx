@@ -1,7 +1,7 @@
 import CTA from "@/components/home/CTA";
 import PortfolioCatalog from "@/components/portifolio/PortfolioCatalog";
 import PortfolioHeader from "@/components/portifolio/PortfolioHeader";
-import { createClient } from "@/utils/supabase/server";
+import { getPortfolioProjects, getPortfolioCategories } from "@/lib/data/public";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -22,16 +22,13 @@ export const metadata: Metadata = {
   },
 };
 
+export const revalidate = 300;
+
 export default async function WorkPage() {
-  const supabase = await createClient();
-  const { data: projects } = await supabase
-    .from("projects")
-    .select("*")
-    .order("created_at", { ascending: false });
-  const { data: categories } = await supabase
-    .from("categories")
-    .select("*")
-    .order("name", { ascending: true });
+  const [projects, categories] = await Promise.all([
+    getPortfolioProjects(),
+    getPortfolioCategories(),
+  ]);
 
   return (
     <div className="flex flex-col flex-1 w-full overflow-x-clip">

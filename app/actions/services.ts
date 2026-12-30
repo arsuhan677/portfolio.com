@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 type ActionResult = { success: boolean; error?: string };
 
@@ -71,6 +71,7 @@ export async function addService(formData: FormData): Promise<ActionResult> {
       return { success: false, error: error.message };
     }
 
+    revalidateTag("services", "max");
     revalidatePath("/");
     revalidatePath("/services");
     revalidatePath(`/services/${slug}`);
@@ -131,6 +132,7 @@ export async function updateService(
       return { success: false, error: error.message };
     }
 
+    revalidateTag("services", "max");
     revalidatePath("/");
     revalidatePath("/services");
     revalidatePath(`/services/${slug}`);
@@ -155,6 +157,7 @@ export async function deleteService(id: string): Promise<ActionResult> {
       return { success: false, error: error.message };
     }
 
+    revalidateTag("services", "max");
     revalidatePath("/");
     revalidatePath("/services");
     revalidatePath("/softzeniq");

@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { getHomeTestimonials } from "@/lib/data/public";
 import { Reveal } from "../shared/Revel";
 
 type TestimonialItem = {
@@ -126,13 +126,9 @@ function BrandEmblem({ index, label }: { index: number; label: string }) {
 export default async function Testimonial() {
   let dbTestimonials: TestimonialItem[] = [];
   try {
-    const { data } = await supabase
-      .from("testimonials")
-      .select("id, name, role, quote, rating")
-      .order("created_at", { ascending: false })
-      .limit(4);
+    const data = await getHomeTestimonials();
     if (data && data.length > 0) {
-      dbTestimonials = data;
+      dbTestimonials = data as TestimonialItem[];
     }
   } catch {
     dbTestimonials = [];

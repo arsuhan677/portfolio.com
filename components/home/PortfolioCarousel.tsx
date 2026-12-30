@@ -4,6 +4,7 @@ import { Project, projects as fallbackProjects } from "@/data/Project";
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 function getGradientStyle(gradient: string) {
@@ -203,14 +204,14 @@ function ShowcaseCard({ project }: { project: Project }) {
         style={{ background: getGradientStyle(project.gradient) }}
       >
         {project.image_url ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={project.image_url}
-            alt={project.title}
-            loading="lazy"
-            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-          />
-        ) : (
+                      <Image
+                        src={project.image_url}
+                        alt={project.title}
+                        fill
+                        sizes="(max-width: 640px) 82vw, (max-width: 1024px) 430px, 495px"
+                        className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                      />
+                    ) : (
           /* Clean Architectural Fallback Artwork When No Image URL Is Present */
           <div className="absolute inset-0 flex flex-col justify-between p-6 sm:p-8 text-white">
             <div className="flex items-center justify-between">

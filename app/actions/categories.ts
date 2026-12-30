@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 type ActionResult = { success: boolean; error?: string };
 
@@ -36,6 +36,7 @@ export async function addCategory(formData: FormData): Promise<ActionResult> {
       return { success: false, error: error.message };
     }
 
+    revalidateTag("categories", "max");
     revalidatePath("/");
     revalidatePath("/portfolio");
     revalidatePath("/softzeniq");
@@ -60,6 +61,7 @@ export async function deleteCategory(id: string): Promise<ActionResult> {
       return { success: false, error: error.message };
     }
 
+    revalidateTag("categories", "max");
     revalidatePath("/");
     revalidatePath("/portfolio");
     revalidatePath("/softzeniq");
@@ -103,6 +105,7 @@ export async function updateCategory(
       return { success: false, error: error.message };
     }
 
+    revalidateTag("categories", "max");
     revalidatePath("/");
     revalidatePath("/portfolio");
     revalidatePath("/softzeniq");

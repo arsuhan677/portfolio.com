@@ -8,6 +8,8 @@ import Service from "@/components/home/Service";
 import Stats from "@/components/home/Stats";
 import Testimonial from "@/components/home/Testimonial";
 
+export const revalidate = 300;
+
 export default function Home() {
   return (
     <div className="flex flex-col flex-1 w-full overflow-x-clip">
